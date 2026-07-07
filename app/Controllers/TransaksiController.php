@@ -17,7 +17,7 @@ class TransaksiController extends BaseController
 
     public function __construct()
     {
-        helper(['number', 'form']);
+        helper(['number', 'form', 'transaksi']);
         $this->cart = service('cart');
         $this->transactionModel = new TransactionModel();
         $this->transactionDetailModel = new TransactionDetailModel(); 
@@ -172,13 +172,29 @@ class TransaksiController extends BaseController
         }
 
         $ongkir = (int) $this->request->getPost('ongkir');
+        $voucher = $this->request->getPost('voucher_code');
+
+        $diskonVoucher = hitung_diskon_voucher($subtotal, $voucher);
+        $ppn = hitung_ppn($subtotal);
+        $biayaAdmin = hitung_biaya_admin($subtotal);
+
+        $grandTotal = $subtotal - $diskonVoucher + $ppn + $biayaAdmin + $ongkir;
 
         $transaction = [
-            'username'    => $this->request->getPost('username'),
-            'alamat'      => $this->request->getPost('alamat'),
-            'ongkir'      => $ongkir,
-            'total_harga' => $subtotal + $ongkir,
-            'status'      => 0, 
+            'username'         => $this->request->getPost('username'),
+            'alamat'           => $this->request->getPost('alamat'),
+            'ongkir'           => $ongkir,
+
+            // Total akhir setelah seluruh perhitungan
+            'total_harga'      => $grandTotal,
+
+            // Field tambahan UAS
+            'ppn'              => $ppn,
+            'biaya_admin'      => $biayaAdmin,
+            'voucher_code'     => $voucher,
+            'diskon_voucher'   => $diskonVoucher,
+
+            'status'           => 0,
         ];
 
         // insert transaction
@@ -195,7 +211,7 @@ class TransaksiController extends BaseController
                 'transaction_id' => $transactionId,
                 'product_id'     => $item['id'],
                 'jumlah'         => $item['qty'],
-                'diskon'         => 0,
+                'diskon'         => $diskonVoucher,
                 'subtotal_harga' => $item['qty'] * $item['price'] 
             ]);
         }

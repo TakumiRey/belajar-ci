@@ -44,6 +44,15 @@
                 'readonly' => true]) ?>
         </div>
         <div class="col-12">
+            <?= form_label('Kode Voucher', 'voucher_code', ['class' => 'form-label']) ?>
+            <?= form_input([
+                'name'        => 'voucher_code',
+                'id'          => 'voucher_code',
+                'class'       => 'form-control',
+                'placeholder' => 'FLASH10 / FLASH15 / MEMBER20'
+            ]) ?>
+        </div>
+        <div class="col-12">
             <?= form_submit(
                 'submit',
                 'Buat Pesanan',
@@ -84,6 +93,29 @@
                 </tr>
                 <tr>
                     <td colspan="2"></td>
+                    <td>Diskon Voucher</td>
+                    <td id="diskon">Rp 0</td>
+                </tr>
+
+                <tr>
+                    <td colspan="2"></td>
+                    <td>PPN (11%)</td>
+                    <td id="ppn">Rp 0</td>
+                </tr>
+
+                <tr>
+                    <td colspan="2"></td>
+                    <td>Biaya Admin</td>
+                    <td id="admin">Rp 0</td>
+                </tr>
+
+                <tr>
+                    <td colspan="2"></td>
+                    <td>Ongkir</td>
+                    <td id="ongkirText">Rp 0</td>
+                </tr>
+                <tr>
+                    <td colspan="2"></td>
                     <td>Total</td>
                     <td><span id="total"><?= number_to_currency($total, 'IDR') ?></span></td>
                 </tr>
@@ -100,13 +132,45 @@ $(document).ready(function() {
     hitungTotal();
 
     function hitungTotal() {
-        let total = subtotal + ongkir;
+
+        let voucher = "";
+
+        if ($("#voucher_code").length > 0) {
+            voucher = $("#voucher_code").val().toUpperCase();
+        }
+        let diskon = 0;
+
+        if (voucher == "FLASH10")
+            diskon = subtotal * 0.10;
+        else if (voucher == "FLASH15")
+            diskon = subtotal * 0.15;
+        else if (voucher == "MEMBER20")
+            diskon = subtotal * 0.20;
+
+        let ppn = subtotal * 0.11;
+
+        let admin = 0;
+
+        if (subtotal <= 20000000)
+            admin = subtotal * 0.006;
+        else if (subtotal <= 40000000)
+            admin = subtotal * 0.008;
+        else
+            admin = subtotal * 0.01;
+
+        let total = subtotal - diskon + ppn + admin + ongkir;
+
+        $("#diskon").text("Rp " + diskon.toLocaleString('id-ID'));
+        $("#ppn").text("Rp " + ppn.toLocaleString('id-ID'));
+        $("#admin").text("Rp " + admin.toLocaleString('id-ID'));
+        $("#ongkirText").text("Rp " + ongkir.toLocaleString('id-ID'));
 
         $("#ongkir").val(ongkir);
-        $("#total").text(`IDR ${total.toLocaleString('id-ID')}`);
+
+        $("#total").text("Rp " + total.toLocaleString('id-ID'));
+
         $("#total_harga").val(total);
     }
-
 	$('#kelurahan').select2({
 	    placeholder: 'Cari daerah tujuan',
 	    minimumInputLength: 3, 
@@ -155,6 +219,9 @@ $(document).ready(function() {
         ongkir = parseInt($(this).val());
         hitungTotal();
     }); 
+    $("#voucher_code").on("keyup change", function () {
+        hitungTotal();
+    });
 });
 </script>
 <?= $this->endSection() ?>
